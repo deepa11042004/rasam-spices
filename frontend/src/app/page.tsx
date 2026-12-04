@@ -13,6 +13,7 @@ import RasamAnimatedLogo from "@/components/RasamAnimatedLogo";
 import TypingStatement from "@/components/TypingStatement";
 
 import { categories, getProductsByCategory } from "@/data/products";
+import { standardHomeStory } from "@/lib/settings-fallbacks";
 import { getPublicSettings, getSiteContentBatch } from "@/lib/site-settings";
 import { getFeaturedProducts } from "@/lib/public-products";
 
@@ -32,9 +33,7 @@ export default async function Home() {
   ]);
 
   // Build the about text with the launch date from settings
-  const aboutText =
-    content["home.aboutText"] ||
-    `Launched on ${settings.launchDate}, RASAM Spices was founded with a simple vision: to bring the authentic taste of India to every home through spices that make everyday cooking more delicious and memorable.`;
+  const aboutText = content["home.aboutText"] || standardHomeStory(settings.launchDate);
 
   return (
     <>

@@ -12,59 +12,23 @@ import type {
   CompanySettingsRecord,
   SiteContentRecord,
 } from "@/lib/api-types";
-import { company as defaults } from "@/data/company";
+import { resolvePublicSettings, type PublicCompanySettings } from "@/lib/settings-fallbacks";
+import { isPublishableSocialUrl } from "@/lib/social-url";
 
 // ---------------------------------------------------------------------------
 // Company settings
 // ---------------------------------------------------------------------------
 
-export type PublicCompanySettings = {
-  displayName: string;
-  brandLine: string;
-  launchDate: string;
-  phone: { display: string; href: string };
-  email: string;
-  website: { display: string; href: string };
-  address: { lines: string[] };
-  fssaiLicence: string;
-  siteDescription: string;
-  footerTagline: string;
-};
+export type { PublicCompanySettings };
 
 /**
  * Fetch company settings once per request (React `cache` deduplicates within
- * a single render pass). Falls back to hardcoded defaults for any field not
- * yet saved in the database.
+ * a single render pass). Falls back to the standard text for any field not
+ * yet saved in the database (see lib/settings-fallbacks.ts).
  */
 export const getPublicSettings = cache(async (): Promise<PublicCompanySettings> => {
   const row = await api<CompanySettingsRecord | null>("/api/settings/company");
-
-  return {
-    displayName: row?.companyName || defaults.displayName,
-    brandLine: row?.brandLine || defaults.brandLine,
-    launchDate: row?.launchDate || defaults.launchDate,
-    phone: {
-      display: row?.phone || defaults.phone.display,
-      href: row?.phoneHref || defaults.phone.href,
-    },
-    email: row?.email || defaults.email,
-    website: {
-      display: row?.websiteDisplay || defaults.website.display,
-      href: row?.websiteHref || defaults.website.href,
-    },
-    address: {
-      lines: row?.address
-        ? row.address.split("\n").map((l) => l.trim()).filter(Boolean)
-        : [...defaults.address.lines],
-    },
-    fssaiLicence: row?.fssaiNumber || defaults.fssaiLicence,
-    siteDescription:
-      row?.siteDescription ||
-      "Authentic Indian ground spices and blended masalas by RASAM. Retail, wholesale and distributorship enquiries welcome.",
-    footerTagline:
-      row?.footerTagline ||
-      "Authentic Indian spices and masalas for every home. For retail, wholesale and distributorship enquiries, get in touch.",
-  };
+  return resolvePublicSettings(row);
 });
 
 // ---------------------------------------------------------------------------
@@ -88,9 +52,10 @@ export const getPublicSocialLinks = cache(
       // The backend returns visible links in the order an admin arranged them.
       const rows = await api<PublicSocialLink[]>("/api/settings/social-links");
 
-      // Guard against a blank or placeholder URL slipping through.
+      // Drop blank, placeholder and wrong-site URLs (for example an advert
+      // saved under a platform name).
       return rows.filter(
-        (r) => typeof r.url === "string" && /^https?:\/\//i.test(r.url.trim()),
+        (r) => typeof r.url === "string" && isPublishableSocialUrl(r.platform, r.url),
       );
     } catch (err) {
       rethrowNextSignal(err);

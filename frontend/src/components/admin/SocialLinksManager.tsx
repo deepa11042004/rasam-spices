@@ -1,7 +1,19 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { upsertSocialLink, deleteSocialLink } from "@/lib/settings-actions";
+import { upsertSocialLink, deleteSocialLink, type SocialLinkData } from "@/lib/settings-actions";
+import { isPublishableSocialUrl } from "@/lib/social-url";
+import { socialUrlError, withHttps, SOCIAL_URL_LIMIT } from "@/lib/settings-validation";
+import { glyphFor } from "@/data/social-glyphs";
+import { buttonClass, inputClass, selectClass, EmptyState, FormFeedback } from "@/components/admin/ui";
+import {
+  Field,
+  SettingsSection,
+  describedBy,
+  runSave,
+  useUnsavedChanges,
+  type Feedback,
+} from "@/components/admin/settings-ui";
 
 interface SocialLinkItem {
   id: string;
@@ -9,10 +21,6 @@ interface SocialLinkItem {
   url: string;
   isVisible: boolean;
   sortOrder: number;
-}
-
-interface SocialLinksManagerProps {
-  initialLinks: SocialLinkItem[];
 }
 
 const PLATFORMS = [
@@ -26,185 +34,326 @@ const PLATFORMS = [
   "Telegram",
 ];
 
-export default function SocialLinksManager({ initialLinks }: SocialLinksManagerProps) {
-  const [links, setLinks] = useState(initialLinks);
+const platformName = (platform: string) => (platform === "Twitter" ? "X (Twitter)" : platform);
+
+const EXAMPLES: Record<string, string> = {
+  Facebook: "https://www.facebook.com/yourpage",
+  Instagram: "https://www.instagram.com/yourname",
+  Twitter: "https://x.com/yourname",
+  LinkedIn: "https://www.linkedin.com/company/yourcompany",
+  YouTube: "https://www.youtube.com/@yourchannel",
+  WhatsApp: "https://wa.me/ followed by your number with country code",
+  Pinterest: "https://www.pinterest.com/yourname",
+  Telegram: "https://t.me/yourname",
+};
+
+export default function SocialLinksManager({ initialLinks }: { initialLinks: SocialLinkItem[] }) {
+  // The list always reflects what is saved: each save refreshes this page's data.
+  const links = [...initialLinks].sort(
+    (a, b) => a.sortOrder - b.sortOrder || a.platform.localeCompare(b.platform),
+  );
   const [isPending, startTransition] = useTransition();
-  const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [showNew, setShowNew] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback>(null);
+  /** null: closed. "new": adding. Otherwise the id of the link being edited. */
+  const [editing, setEditing] = useState<string | null>(null);
 
-  // New link form state
-  const [newPlatform, setNewPlatform] = useState("");
-  const [newUrl, setNewUrl] = useState("");
-  const [newVisible, setNewVisible] = useState(true);
-  const [newOrder, setNewOrder] = useState(0);
+  const used = new Set(links.map((l) => l.platform));
+  const nextPosition = links.length ? Math.max(...links.map((l) => l.sortOrder)) + 1 : 1;
 
-  function handleAddLink() {
-    if (!newPlatform || !newUrl) {
-      setFeedback({ ok: false, message: "Platform and URL are required" });
-      return;
-    }
+  function save(data: SocialLinkData, message: string, done?: () => void) {
     setFeedback(null);
     startTransition(async () => {
-      const result = await upsertSocialLink({
-        platform: newPlatform,
-        url: newUrl,
-        isVisible: newVisible,
-        sortOrder: newOrder,
-      });
-      if (result.ok) {
-        setFeedback({ ok: true, message: result.message ?? "Added" });
-        setShowNew(false);
-        setNewPlatform("");
-        setNewUrl("");
-        setNewVisible(true);
-        setNewOrder(0);
-        // Reload will get fresh data via server revalidation
-        window.location.reload();
-      } else {
-        setFeedback({ ok: false, message: result.message });
-      }
+      const result = await runSave(() => upsertSocialLink(data), message);
+      if (result.ok) done?.();
+      setFeedback(result);
     });
   }
 
-  function handleToggleVisible(link: SocialLinkItem) {
+  function remove(link: SocialLinkItem) {
+    const name = platformName(link.platform);
+    if (!window.confirm(`Delete the ${name} link? It will be removed from the website. This cannot be undone.`)) return;
+    setFeedback(null);
     startTransition(async () => {
-      await upsertSocialLink({
-        id: link.id,
-        platform: link.platform,
-        url: link.url,
-        isVisible: !link.isVisible,
-        sortOrder: link.sortOrder,
-      });
-      setLinks((prev) =>
-        prev.map((l) => (l.id === link.id ? { ...l, isVisible: !l.isVisible } : l)),
-      );
+      setFeedback(await runSave(() => deleteSocialLink(link.id), `${name} link deleted.`));
     });
   }
-
-  function handleDelete(linkId: string) {
-    if (!confirm("Delete this social link?")) return;
-    startTransition(async () => {
-      const result = await deleteSocialLink(linkId);
-      if (result.ok) {
-        setLinks((prev) => prev.filter((l) => l.id !== linkId));
-      } else {
-        setFeedback({ ok: false, message: result.message });
-      }
-    });
-  }
-
-  const inputClass =
-    "block w-full rounded-md border border-admin-border-strong bg-white px-3 py-2 text-sm shadow-sm placeholder:text-admin-ink-muted/60 focus:border-admin-spice focus:outline-none focus:ring-1 focus:ring-admin-spice/20";
 
   return (
-    <div className="space-y-4">
-      {links.length === 0 && !showNew && (
-        <p className="text-sm text-admin-ink-muted">No social links configured yet.</p>
-      )}
+    <div data-settings-form>
+      <SettingsSection
+        id="social"
+        title="Social media"
+        intro="Links to your official profiles. Each visible link appears as a small icon at the bottom of every page, under your contact details, and opens in a new tab. Changes here are saved one link at a time."
+        viewLinks={[{ label: "View website footer", href: "/" }]}
+      >
+        {links.length === 0 && editing !== "new" && (
+          <EmptyState
+            title="No social media links yet"
+            description="The website shows no social icons until you add one. Add only profiles that officially belong to your business."
+          />
+        )}
 
-      {/* Existing links */}
-      <div className="space-y-2">
-        {links.map((link) => (
-          <div
-            key={link.id}
-            className="flex items-center gap-3 rounded-lg border border-admin-border bg-white px-4 py-3"
+        {links.length > 0 && (
+          <ul className="space-y-3">
+            {links.map((link) => {
+              const name = platformName(link.platform);
+              const valid = isPublishableSocialUrl(link.platform, link.url);
+              const status = !valid
+                ? "Not shown: wrong address"
+                : link.isVisible
+                  ? "Shown on the website"
+                  : "Hidden";
+
+              return (
+                <li key={link.id} className="rounded-lg border border-admin-border p-4">
+                  {editing === link.id ? (
+                    <LinkEditor
+                      link={link}
+                      used={used}
+                      pending={isPending}
+                      onCancel={() => setEditing(null)}
+                      onSave={(data) => save(data, `${platformName(data.platform)} link saved.`, () => setEditing(null))}
+                    />
+                  ) : (
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex min-w-0 flex-1 basis-64 gap-3">
+                        <svg viewBox="0 0 24 24" className="mt-0.5 h-5 w-5 shrink-0 text-admin-ink" fill="currentColor" aria-hidden="true">
+                          <path d={glyphFor(link.platform).path} />
+                        </svg>
+                        <div className="min-w-0">
+                          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-admin-ink">
+                            {name}
+                            <span
+                              className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                                !valid
+                                  ? "border-red-300 text-red-700"
+                                  : link.isVisible
+                                    ? "border-green-300 text-green-800"
+                                    : "border-admin-border-strong text-admin-ink-muted"
+                              }`}
+                            >
+                              {status}
+                            </span>
+                          </p>
+                          <p className="break-all text-sm text-admin-ink-muted">{link.url}</p>
+                          <p className="text-xs text-admin-ink-muted">Position {link.sortOrder}</p>
+                          {!valid && (
+                            <p className="mt-1 text-sm text-red-700">
+                              This is not a {name} address. Press Edit and paste the correct one.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {valid && (
+                          <a href={link.url} target="_blank" rel="noopener noreferrer" className={buttonClass.ghost}>
+                            Test link<span className="sr-only"> for {name} (opens in a new tab)</span>
+                          </a>
+                        )}
+                        <button type="button" disabled={isPending || editing !== null} className={buttonClass.secondary} onClick={() => { setEditing(link.id); setFeedback(null); }}>
+                          Edit<span className="sr-only"> {name} link</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isPending || editing !== null}
+                          className={buttonClass.secondary}
+                          onClick={() =>
+                            save(
+                              { ...link, isVisible: !link.isVisible },
+                              link.isVisible ? `${name} link hidden from the website.` : `${name} link switched on.`,
+                            )
+                          }
+                        >
+                          {link.isVisible ? "Hide" : "Show"}<span className="sr-only"> {name} link</span>
+                        </button>
+                        <button type="button" disabled={isPending || editing !== null} className={buttonClass.danger} onClick={() => remove(link)}>
+                          Delete<span className="sr-only"> {name} link</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {editing === "new" ? (
+          <div className="rounded-lg border border-admin-border-strong bg-admin-ivory p-4">
+            <LinkEditor
+              position={nextPosition}
+              used={used}
+              pending={isPending}
+              onCancel={() => setEditing(null)}
+              onSave={(data) => save(data, `${platformName(data.platform)} link added.`, () => setEditing(null))}
+            />
+          </div>
+        ) : PLATFORMS.some((p) => !used.has(p)) ? (
+          <button
+            type="button"
+            disabled={isPending || editing !== null}
+            onClick={() => { setEditing("new"); setFeedback(null); }}
+            className={buttonClass.secondary}
           >
-            <div className="flex-1">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-admin-ink">{link.platform}</span>
-                {!link.isVisible && (
-                  <span className="text-xs text-admin-ink-muted/80">(hidden)</span>
-                )}
-              </div>
-              <p className="truncate text-xs text-admin-ink-muted">{link.url}</p>
-              <p className="text-xs text-admin-ink-muted/80">Order: {link.sortOrder}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleToggleVisible(link)}
-              disabled={isPending}
-              className="text-xs text-admin-ink-muted hover:text-admin-ink disabled:opacity-50"
-            >
-              {link.isVisible ? "Hide" : "Show"}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDelete(link.id)}
-              disabled={isPending}
-              className="text-xs text-red-500 hover:text-red-700 disabled:opacity-50"
-            >
-              Delete
-            </button>
-          </div>
-        ))}
-      </div>
+            + Add a social media link
+          </button>
+        ) : (
+          <p className="text-sm text-admin-ink-muted">Every available platform has a link. Use Edit to change one.</p>
+        )}
 
-      {/* Add new link form */}
-      {showNew ? (
-        <div className="rounded-lg border border-admin-border bg-admin-cream/60 p-4 space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="new-platform" className="mb-1 block text-xs font-medium text-admin-ink-muted">
-                Platform
-              </label>
-              <select id="new-platform" value={newPlatform} onChange={(e) => setNewPlatform(e.target.value)} className={inputClass}>
-                <option value="">Select…</option>
-                {PLATFORMS.map((p) => (
-                  <option key={p} value={p}>{p}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="new-url" className="mb-1 block text-xs font-medium text-admin-ink-muted">
-                URL
-              </label>
-              <input id="new-url" value={newUrl} onChange={(e) => setNewUrl(e.target.value)} placeholder="https://…" className={inputClass} />
-            </div>
-          </div>
-          <div className="flex items-center gap-4">
-            <label className="flex items-center gap-2 text-sm text-admin-ink">
-              <input type="checkbox" checked={newVisible} onChange={(e) => setNewVisible(e.target.checked)} className="rounded border-admin-border-strong" />
-              Visible
-            </label>
-            <div className="flex items-center gap-2">
-              <label htmlFor="new-order" className="text-xs text-admin-ink-muted">Order:</label>
-              <input id="new-order" type="number" min={0} value={newOrder} onChange={(e) => setNewOrder(Number(e.target.value))} className="w-16 rounded-md border border-admin-border-strong px-2 py-1 text-sm" />
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={handleAddLink}
-              disabled={isPending}
-              className="rounded-md bg-admin-spice px-3 py-1.5 text-sm font-medium text-white hover:bg-admin-spice-dark disabled:opacity-50"
-            >
-              {isPending ? "Adding…" : "Add Link"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowNew(false)}
-              className="text-sm text-admin-ink-muted hover:text-admin-ink"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setShowNew(true)}
-          className="text-sm font-medium text-admin-ink-muted hover:text-admin-ink"
-        >
-          + Add Social Link
-        </button>
-      )}
-
-      {feedback && (
-        <p className={`text-sm ${feedback.ok ? "text-green-600" : "text-red-600"}`}>
-          {feedback.message}
-        </p>
-      )}
+        {feedback && (
+          <p>
+            <FormFeedback ok={feedback.ok} message={feedback.message} />
+          </p>
+        )}
+      </SettingsSection>
     </div>
+  );
+}
+
+function LinkEditor({
+  link,
+  position = 1,
+  used,
+  pending,
+  onSave,
+  onCancel,
+}: {
+  /** The link being edited; omitted when adding. */
+  link?: SocialLinkItem;
+  position?: number;
+  used: Set<string>;
+  pending: boolean;
+  onSave: (data: SocialLinkData) => void;
+  onCancel: () => void;
+}) {
+  const initial = {
+    platform: link?.platform ?? "",
+    url: link?.url ?? "",
+    isVisible: link?.isVisible ?? true,
+    order: String(link?.sortOrder ?? position),
+  };
+  const [draft, setDraft] = useState(initial);
+  const [errors, setErrors] = useState<{ platform?: string; url?: string; order?: string }>({});
+
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
+  useUnsavedChanges("social", dirty);
+
+  // One link per platform, so platforms that already have one are not offered.
+  const options = PLATFORMS.filter((p) => !used.has(p) || p === link?.platform);
+  if (link && !options.includes(link.platform)) options.unshift(link.platform);
+
+  const prefix = link ? `social-${link.id}` : "social-new";
+
+  function submit() {
+    const url = withHttps(draft.url);
+    const found = {
+      platform: draft.platform ? undefined : "Choose a platform.",
+      url: socialUrlError(draft.platform, url) ?? undefined,
+      order: /^\d{1,4}$/.test(draft.order.trim()) ? undefined : "Enter a whole number from 0 to 9999.",
+    };
+    setDraft((d) => ({ ...d, url }));
+    setErrors(found);
+    if (found.platform || found.url || found.order) return;
+    onSave({
+      id: link?.id,
+      platform: draft.platform,
+      url,
+      isVisible: draft.isVisible,
+      sortOrder: Number(draft.order),
+    });
+  }
+
+  return (
+    <form
+      noValidate
+      className="space-y-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <h3 className="text-sm font-semibold text-admin-ink">
+        {link ? `Edit ${platformName(link.platform)} link` : "New social media link"}
+      </h3>
+      <Field
+        id={`${prefix}-platform`}
+        label="Platform"
+        required
+        description="The social network this profile is on."
+        appears="Decides which icon is shown. LinkedIn uses a general link icon."
+        error={errors.platform}
+      >
+        <select
+          {...describedBy(`${prefix}-platform`, Boolean(errors.platform))}
+          value={draft.platform}
+          disabled={pending}
+          onChange={(e) => { setDraft({ ...draft, platform: e.target.value }); setErrors({}); }}
+          className={`${selectClass} max-w-xs`}
+        >
+          <option value="">Choose…</option>
+          {options.map((p) => (
+            <option key={p} value={p}>{platformName(p)}</option>
+          ))}
+        </select>
+      </Field>
+      <Field
+        id={`${prefix}-url`}
+        label="Profile address"
+        required
+        description="Open your profile in a browser, copy the address from the top of the window and paste it here."
+        appears="Opens when a visitor clicks the icon."
+        error={errors.url}
+        after={draft.platform && <p>Looks like: {EXAMPLES[draft.platform] ?? "https://…"}</p>}
+      >
+        <input
+          {...describedBy(`${prefix}-url`, Boolean(errors.url))}
+          type="url"
+          value={draft.url}
+          maxLength={SOCIAL_URL_LIMIT}
+          disabled={pending}
+          placeholder="https://"
+          onChange={(e) => { setDraft({ ...draft, url: e.target.value }); setErrors({}); }}
+          className={`${inputClass} max-w-xl`}
+        />
+      </Field>
+      <Field
+        id={`${prefix}-order`}
+        label="Position"
+        description="Controls the order of the icons: the smallest number comes first."
+        appears="Order of the icons at the bottom of every page."
+        error={errors.order}
+      >
+        <input
+          {...describedBy(`${prefix}-order`, Boolean(errors.order))}
+          inputMode="numeric"
+          value={draft.order}
+          disabled={pending}
+          onChange={(e) => { setDraft({ ...draft, order: e.target.value }); setErrors({}); }}
+          className={`${inputClass} max-w-24`}
+        />
+      </Field>
+      <label className="flex items-start gap-2 text-sm text-admin-ink">
+        <input
+          type="checkbox"
+          checked={draft.isVisible}
+          disabled={pending}
+          onChange={(e) => setDraft({ ...draft, isVisible: e.target.checked })}
+          className="mt-0.5 h-4 w-4 accent-[var(--admin-spice)]"
+        />
+        <span>
+          <span className="font-semibold">Show on the website</span>
+          <span className="block text-admin-ink-muted">Untick to keep the link saved but hidden.</span>
+        </span>
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" disabled={pending || (Boolean(link) && !dirty)} className={buttonClass.primary}>
+          {pending ? "Saving…" : link ? "Save link" : "Add link"}
+        </button>
+        <button type="button" disabled={pending} onClick={onCancel} className={buttonClass.secondary}>
+          Cancel
+        </button>
+      </div>
+    </form>
   );
 }
