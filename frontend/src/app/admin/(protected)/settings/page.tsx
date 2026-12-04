@@ -89,7 +89,7 @@ const ABOUT_FIELDS: ContentField[] = [
     key: "about.founderAjay",
     label: "Founder biography: Ajay Ruhela",
     description: "A short professional introduction. The name and photograph are not changed here.",
-    appears: "About page, in the Founders panel near the bottom (visitors open it to read).",
+    appears: "About page, in the Founders section near the bottom.",
     rows: 6,
     standardText:
       "An accomplished business professional with an MBA and over 11 years of business experience, Ajay Ruhela brings valuable expertise in business development, strategic planning, and operations. As Co-Founder, he focuses on driving sustainable growth, strengthening business relationships, and building a strong foundation for long-term success through strategic thinking and effective leadership.",
@@ -98,7 +98,7 @@ const ABOUT_FIELDS: ContentField[] = [
     key: "about.founderHoney",
     label: "Founder biography: Honey",
     description: "A short professional introduction. The name and photograph are not changed here.",
-    appears: "About page, in the Founders panel near the bottom (visitors open it to read).",
+    appears: "About page, in the Founders section near the bottom.",
     rows: 6,
     standardText:
       "A dynamic leader with a strong academic foundation in B.Tech and MBA, Honey brings expertise in the FMCG industry, with a vision to build a trusted and innovative brand. As Co-Founder & CEO, Honey drives business strategy, product excellence, and brand development, focusing on delivering quality products and creating lasting customer relationships.",
