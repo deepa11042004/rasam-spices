@@ -112,7 +112,7 @@ export type ResolvedDish = DishEntry;
  * rather than trusting the saved slug list. A product with no dish photograph
  * at all is skipped too, since a wedge cannot render without one.
  */
-export async function getPlatterDishes(): Promise<ResolvedDish[] | null> {
+export const getPlatterDishes = cache(async (): Promise<ResolvedDish[] | null> => {
   const config = await getPlatterConfig();
   if (!config.enabled) return null;
   if (config.productSlugs.length === 0) return [];
@@ -148,4 +148,4 @@ export async function getPlatterDishes(): Promise<ResolvedDish[] | null> {
   }
 
   return resolved.slice(0, MAX_PLATTER_DISHES);
-}
+});

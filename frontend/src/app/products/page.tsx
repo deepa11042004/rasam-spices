@@ -71,7 +71,7 @@ export default async function ProductsPage() {
       <section className="relative overflow-hidden border-b border-turmeric/40">
         <div className="relative isolate overflow-hidden">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 scale-110 blur-sm">
-            <Image src="/images/hero-background.png" alt="" fill sizes="100vw" quality={75} className="object-cover object-center" />
+            <Image src="/images/hero-background.png" alt="" fill loading="eager" sizes="100vw" quality={75} className="object-cover object-center" />
           </div>
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 bg-charcoal/30" />
 

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getAdminSettings } from "@/lib/admin-data";
+import { getSessionAdmin } from "@/lib/admin-session";
 import { resolvePublicSettings, standardHomeStory } from "@/lib/settings-fallbacks";
 import CompanySettingsForm from "@/components/admin/CompanySettingsForm";
 import SocialLinksManager from "@/components/admin/SocialLinksManager";
+import PasswordChangeForm from "@/components/admin/PasswordChangeForm";
 import SiteContentForm, { type ContentField } from "@/components/admin/SiteContentForm";
 import { SettingsSection, UnsavedChangesGuard } from "@/components/admin/settings-ui";
 import { PageHeader, buttonClass } from "@/components/admin/ui";
@@ -140,7 +142,10 @@ const SECTION_LINKS = [
 // ---------------------------------------------------------------------------
 
 export default async function SettingsPage() {
-  const { settings, socialLinks, siteContent: siteContentRows } = await getAdminSettings();
+  const [{ settings, socialLinks, siteContent: siteContentRows }, admin] = await Promise.all([
+    getAdminSettings(),
+    getSessionAdmin(),
+  ]);
 
   // Build a lookup of saved content values
   const savedContent: Record<string, string> = {};
@@ -259,16 +264,10 @@ export default async function SettingsPage() {
         <SettingsSection
           id="security"
           title="Security"
-          intro="Your admin sign-in. There is nothing to change or save in this section."
+          intro="Your admin sign-in. Change your password here if you want a new one, or if someone else may know it."
         >
-          <dl className="max-w-2xl space-y-4 text-sm leading-6">
-            <div>
-              <dt className="font-semibold text-admin-ink">Password</dt>
-              <dd className="text-admin-ink-muted">
-                Changing your password is not available in this admin panel. If you need it changed, or think someone
-                else knows it, contact the person who maintains your website.
-              </dd>
-            </div>
+          <PasswordChangeForm username={admin?.username ?? ""} />
+          <dl className="max-w-2xl space-y-4 border-t border-admin-border pt-6 text-sm leading-6">
             <div>
               <dt className="font-semibold text-admin-ink">Staying signed in</dt>
               <dd className="text-admin-ink-muted">

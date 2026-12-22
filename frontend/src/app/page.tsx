@@ -13,12 +13,17 @@ import RasamAnimatedLogo from "@/components/RasamAnimatedLogo";
 import TypingStatement from "@/components/TypingStatement";
 
 import { categories, getProductsByCategory } from "@/data/products";
+import { getPlatterDishes } from "@/lib/dish-platter";
 import { standardHomeStory } from "@/lib/settings-fallbacks";
 import { getPublicSettings, getSiteContentBatch } from "@/lib/site-settings";
 import { getFeaturedProducts } from "@/lib/public-products";
 
 
 export default async function Home() {
+  // Start the dish platter's requests now rather than after the ones below. The result is
+  // cached for this request, and RotatingDishSection reads (and reports errors from) it.
+  getPlatterDishes().catch(() => {});
+
   const [settings, content, featuredProducts] = await Promise.all([
     getPublicSettings(),
     getSiteContentBatch({

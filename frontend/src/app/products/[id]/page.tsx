@@ -52,7 +52,8 @@ export async function generateMetadata(props: PageProps<"/products/[id]">): Prom
 
 export default async function ProductPage(props: PageProps<"/products/[id]">) {
   const { id } = await props.params;
-  const result = await resolveProduct(id);
+  // Both requests start together; the full list is needed for related products.
+  const [result, allVisible] = await Promise.all([resolveProduct(id), getPublicProducts()]);
 
   if (result.shouldRedirect && result.redirectSlug) {
     redirect(`/products/${result.redirectSlug}`);
@@ -61,7 +62,6 @@ export default async function ProductPage(props: PageProps<"/products/[id]">) {
   const product = result.product;
   if (!product) notFound();
 
-  const allVisible = await getPublicProducts();
   const categoryProducts = allVisible.filter((p) => p.category === product.category);
 
   const category = getCategory(product.category);
