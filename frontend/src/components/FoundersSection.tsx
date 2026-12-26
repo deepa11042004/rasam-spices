@@ -10,6 +10,8 @@ type Founder = {
   image: {
     src: string;
     alt: string;
+    /** Per-photo framing so head size and eye line match across portraits. */
+    framing?: string;
   };
 };
 
@@ -18,7 +20,10 @@ const DEFAULT_AJAY_BIO =
   "An accomplished business professional with an MBA and over 11 years of business experience, Ajay Ruhela brings valuable expertise in business development, strategic planning, and operations. As Co-Founder, he focuses on driving sustainable growth, strengthening business relationships, and building a strong foundation for long-term success through strategic thinking and effective leadership.";
 
 const DEFAULT_HONEY_BIO =
-  "A dynamic leader with a strong academic foundation in B.Tech and MBA, Honey brings expertise in the FMCG industry, with a vision to build a trusted and innovative brand. As Co-Founder & CEO, Honey drives business strategy, product excellence, and brand development, focusing on delivering quality products and creating lasting customer relationships.";
+  "A dynamic leader with a strong academic foundation in B.Tech and MBA, Honey brings expertise in the FMCG industry, with a vision to build a trusted and innovative brand. As Founder & CEO, Honey drives business strategy, product excellence, and brand development, focusing on delivering quality products and creating lasting customer relationships.";
+
+const SAMRIDDHI_BIO =
+  "A qualified professional with B.Tech and M.Tech degrees and over 5 years of corporate experience, Samriddhi brings valuable industry knowledge and a strategic perspective to the team. As Co-Founder, she contributes to business planning, organizational development, and strategic decision-making, helping the company pursue innovation, operational excellence, and sustainable growth.";
 
 interface FoundersSectionProps {
   founderAjayBio?: string;
@@ -33,8 +38,8 @@ interface FoundersSectionProps {
  * fades and rises in the first time it is scrolled to (.founder-reveal).
  *
  * The portraits have white backgrounds, so they are multiplied onto the ivory
- * frame to sit naturally on the page. Both are anchored to the top so heads are
- * never cropped.
+ * frame to sit naturally on the page. They are anchored to the top so heads are
+ * never cropped; `framing` enlarges a photo whose subject is further away.
  */
 export default function FoundersSection({
   founderAjayBio,
@@ -55,11 +60,27 @@ export default function FoundersSection({
     {
       id: "honey",
       name: "Honey",
-      role: "Co-Founder & CEO",
-      description: founderHoneyBio || DEFAULT_HONEY_BIO,
+      role: "Founder & CEO",
+      // A biography saved in admin Settings may still use the old title. This
+      // corrects it on screen only, until the saved text is updated.
+      description: (founderHoneyBio || DEFAULT_HONEY_BIO).replace(
+        "As Co-Founder & CEO, Honey",
+        "As Founder & CEO, Honey",
+      ),
       image: {
         src: "/images/Founder 2.jpeg",
-        alt: "Portrait of Honey, Co-Founder & CEO of RASAM Spices",
+        alt: "Portrait of Honey, Founder & CEO of RASAM Spices",
+        framing: "translate-y-[4.9%] scale-[1.22] origin-top",
+      },
+    },
+    {
+      id: "samriddhi",
+      name: "Samriddhi Singh",
+      role: "Co-Founder",
+      description: SAMRIDDHI_BIO,
+      image: {
+        src: "/images/Founder 3.jpeg",
+        alt: "Portrait of Samriddhi Singh, Co-Founder of RASAM Spices",
       },
     },
   ];
@@ -114,9 +135,13 @@ export default function FoundersSection({
                           src={founder.image.src}
                           alt={founder.image.alt}
                           fill
-                          sizes="(min-width: 1152px) 496px, (min-width: 768px) 45vw, (min-width: 432px) 384px, 90vw"
+                          sizes={
+                            founder.image.framing
+                              ? "(min-width: 1152px) 605px, (min-width: 768px) 55vw, (min-width: 432px) 469px, 110vw"
+                              : "(min-width: 1152px) 496px, (min-width: 768px) 45vw, (min-width: 432px) 384px, 90vw"
+                          }
                           quality={90}
-                          className="object-cover object-top mix-blend-multiply"
+                          className={`object-cover object-top mix-blend-multiply ${founder.image.framing ?? ""}`}
                         />
                       </div>
                     </div>
