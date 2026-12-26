@@ -20,7 +20,9 @@ export default async function ProtectedAdminLayout({
           pushing the whole page sideways. */}
       <div className="flex min-w-0 flex-1 flex-col">
         <AdminHeader adminUsername={admin.username} logoutAction={logoutAction} />
-        <main className="flex-1 overflow-y-auto">{children}</main>
+        {/* Settings keeps its Save bar stuck to the window, which a scrolling
+            container here would prevent. */}
+        <main className="flex-1 overflow-y-auto has-[[data-settings-page]]:overflow-visible">{children}</main>
       </div>
     </div>
   );

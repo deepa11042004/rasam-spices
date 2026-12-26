@@ -1,6 +1,7 @@
 import { api, apiOrNull } from "@/lib/api";
 import type { ProductRecord } from "@/lib/api-types";
 import { categories, type CategoryId, type Product } from "@/data/products";
+import { correctProductRecord } from "@/data/content-corrections";
 
 const validCategories = new Set<string>(
   categories.map((category) => category.id),
@@ -14,12 +15,21 @@ function toCategoryId(value: string): CategoryId {
   return value as CategoryId;
 }
 
-function toFrontendProduct(record: ProductRecord): Product {
-  const packSizes = Array.isArray(record.packSizes)
-    ? record.packSizes.filter(
-        (size): size is string => typeof size === "string",
-      )
-    : undefined;
+/** Saved sizes without blank entries, or undefined when none are configured. */
+function toPackSizes(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+
+  const sizes = value
+    .filter((size): size is string => typeof size === "string")
+    .map((size) => size.trim())
+    .filter(Boolean);
+
+  return sizes.length > 0 ? sizes : undefined;
+}
+
+function toFrontendProduct(saved: ProductRecord): Product {
+  const record = correctProductRecord(saved);
+  const packSizes = toPackSizes(record.packSizes);
 
   return {
     id: record.id,

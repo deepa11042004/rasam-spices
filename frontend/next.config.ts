@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // The dev server otherwise prints server action calls in the terminal; keep admin input,
+  // including passwords, out of it.
+  logging: { serverFunctions: false },
   images: {
     // Next 16 only serves qualities on this list (default [75]). 90 is used for pack photos, the hero
     // collection and the dish photos, which are re-encoded from already-compressed sources.

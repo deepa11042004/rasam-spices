@@ -40,6 +40,19 @@ export default function ProductHeroSlider({
     return () => query.removeEventListener("change", update);
   }, []);
 
+  // The next slide is fetched only after the page has finished loading, so it does not
+  // compete with the first one.
+  const [pageLoaded, setPageLoaded] = useState(false);
+  useEffect(() => {
+    const done = () => setPageLoaded(true);
+    if (document.readyState === "complete") {
+      const timer = window.setTimeout(done, 0);
+      return () => window.clearTimeout(timer);
+    }
+    window.addEventListener("load", done, { once: true });
+    return () => window.removeEventListener("load", done);
+  }, []);
+
   // One timer per slide; picking a dot restarts the 4.5 seconds. Cleared on unmount.
   useEffect(() => {
     if (!autoplay) return;
@@ -84,10 +97,16 @@ export default function ProductHeroSlider({
                     src={image.src}
                     alt={image.alt}
                     fill
-                    sizes="(min-width: 1024px) 40vw, (min-width: 640px) 70vw, 100vw"
+                    // Side-by-side packs are each about a third of the slider wide.
+                    sizes={
+                      single
+                        ? "(min-width: 1024px) 40vw, (min-width: 640px) 70vw, 100vw"
+                        : "(min-width: 1280px) 400px, 31vw"
+                    }
                     quality={90}
-                    // The current and the NEXT slide load eagerly, so the cross-fade never shows a blank frame.
-                    loading={i === index || i === (index + 1) % count ? "eager" : "lazy"}
+                    // The current slide loads at once and the next follows, so the cross-fade never shows a blank frame.
+                    loading={i === index || (pageLoaded && i === (index + 1) % count) ? "eager" : "lazy"}
+                    fetchPriority={i === 0 && index === 0 ? "high" : undefined}
                     className={fit === "cover" ? "object-cover" : "object-contain"}
                     style={fit === "cover" ? { objectPosition: slide.objectPosition } : undefined}
                   />

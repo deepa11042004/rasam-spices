@@ -44,6 +44,11 @@ export function createApp() {
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    // A malformed JSON body is attached to the parser's error, and may hold a password.
+    if ((err as { type?: string } | null)?.type === "entity.parse.failed") {
+      res.status(400).json({ ok: false, message: "Invalid request" });
+      return;
+    }
     console.error("[api]", err);
     res.status(500).json({ ok: false, message: "Internal server error" });
   });
