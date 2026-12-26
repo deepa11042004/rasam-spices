@@ -1,4 +1,5 @@
 import Image from "next/image";
+import InViewReveal from "@/components/InViewReveal";
 import OrnamentDivider from "@/components/OrnamentDivider";
 
 type Founder = {
@@ -28,7 +29,8 @@ interface FoundersSectionProps {
  * Founders section for the bottom of the About page.
  *
  * Always visible: each founder gets a large portrait beside their introduction,
- * with the photograph alternating sides from tablet width upwards.
+ * with the photograph alternating sides from tablet width upwards. Each profile
+ * fades and rises in the first time it is scrolled to (.founder-reveal).
  *
  * The portraits have white backgrounds, so they are multiplied onto the ivory
  * frame to sit naturally on the page. Both are anchored to the top so heads are
@@ -89,56 +91,55 @@ export default function FoundersSection({
           {founders.map((founder, index) => {
             const flipped = index % 2 === 1;
             return (
-              <article
-                key={founder.id}
-                aria-labelledby={`founder-${founder.id}`}
-                className={`grid items-center gap-10 md:gap-12 lg:gap-20 ${
-                  flipped ? "md:grid-cols-[7fr_5fr]" : "md:grid-cols-[5fr_7fr]"
-                }`}
-              >
-                {/* Founder photograph, with an offset gold keyline behind it */}
-                <div
-                  className={`relative mx-auto w-full max-w-sm md:max-w-none ${
-                    flipped ? "md:order-2" : ""
-                  }`}
+              <InViewReveal key={founder.id} className="founder-reveal">
+                <article
+                  aria-labelledby={`founder-${founder.id}`}
+                  className="grid items-center gap-10 md:grid-cols-2 md:gap-12 lg:gap-20"
                 >
+                  {/* Founder photograph, with an offset gold keyline behind it */}
                   <div
-                    aria-hidden="true"
-                    className={`absolute inset-0 translate-y-3 rounded-frame border border-[#c79a53] ${
-                      flipped ? "translate-x-3" : "-translate-x-3"
+                    className={`relative mx-auto w-full max-w-sm md:max-w-none ${
+                      flipped ? "md:order-2" : ""
                     }`}
-                  />
-                  <div className="relative isolate overflow-hidden rounded-frame bg-[#faf7f0] pt-5 shadow-lift ring-1 ring-[#c79a53]/40">
-                    <div className="relative aspect-[3/4]">
-                      <Image
-                        src={founder.image.src}
-                        alt={founder.image.alt}
-                        fill
-                        sizes="(min-width: 1152px) 430px, (min-width: 768px) 40vw, (min-width: 432px) 384px, 90vw"
-                        quality={90}
-                        className="object-cover object-top mix-blend-multiply"
-                      />
+                  >
+                    <div
+                      aria-hidden="true"
+                      className={`absolute inset-0 translate-y-3 rounded-frame border border-[#c79a53] ${
+                        flipped ? "translate-x-3" : "-translate-x-3"
+                      }`}
+                    />
+                    <div className="relative isolate overflow-hidden rounded-frame bg-[#faf7f0] pt-5 shadow-lift ring-1 ring-[#c79a53]/40">
+                      <div className="relative aspect-[3/4]">
+                        <Image
+                          src={founder.image.src}
+                          alt={founder.image.alt}
+                          fill
+                          sizes="(min-width: 1152px) 496px, (min-width: 768px) 45vw, (min-width: 432px) 384px, 90vw"
+                          quality={90}
+                          className="object-cover object-top mix-blend-multiply"
+                        />
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Founder introduction */}
-                <div className={flipped ? "md:order-1" : ""}>
-                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#a63d26] sm:text-sm">
-                    {founder.role}
-                  </p>
-                  <h3
-                    id={`founder-${founder.id}`}
-                    className="display-heading mt-3 text-4xl sm:text-5xl"
-                  >
-                    {founder.name}
-                  </h3>
-                  <div aria-hidden="true" className="mt-5 h-0.5 w-16 bg-[#c79a53]" />
-                  <p className="mt-6 max-w-prose text-base leading-8 text-[#65574d] lg:text-lg lg:leading-9">
-                    {founder.description}
-                  </p>
-                </div>
-              </article>
+                  {/* Founder introduction */}
+                  <div className={flipped ? "md:order-1" : ""}>
+                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#a63d26] sm:text-sm">
+                      {founder.role}
+                    </p>
+                    <h3
+                      id={`founder-${founder.id}`}
+                      className="display-heading mt-3 text-4xl sm:text-5xl"
+                    >
+                      {founder.name}
+                    </h3>
+                    <div aria-hidden="true" className="mt-5 h-0.5 w-16 bg-[#c79a53]" />
+                    <p className="mt-6 max-w-prose text-base leading-8 text-[#65574d] lg:text-lg lg:leading-9">
+                      {founder.description}
+                    </p>
+                  </div>
+                </article>
+              </InViewReveal>
             );
           })}
         </div>
