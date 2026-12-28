@@ -67,6 +67,16 @@ export default function FoundersSection({
   // Build founders array with potentially overridden bios
   const founders: Founder[] = [
     {
+      id: "honey",
+      name: "Honey",
+      role: "Founder & CEO",
+      description: founderHoneyBio || DEFAULT_HONEY_BIO,
+      image: {
+        src: "/images/Founder 2.jpeg",
+        alt: "Portrait of Honey, Founder & CEO of RASAM Spices",
+      },
+    },
+    {
       id: "ajay",
       name: "Ajay Ruhela",
       role: "Co-Founder",
@@ -74,16 +84,6 @@ export default function FoundersSection({
       image: {
         src: "/images/Founder 1.jpeg",
         alt: "Portrait of Ajay Ruhela, Co-Founder of RASAM Spices",
-      },
-    },
-    {
-      id: "honey",
-      name: "Honey",
-      role: "Co-Founder & CEO",
-      description: founderHoneyBio || DEFAULT_HONEY_BIO,
-      image: {
-        src: "/images/Founder 2.jpeg",
-        alt: "Portrait of Honey, Co-Founder & CEO of RASAM Spices",
       },
     },
   ];
