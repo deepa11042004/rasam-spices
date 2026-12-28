@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import ContactFormTabs from "@/components/contact/ContactFormTabs";
 import OrnamentDivider from "@/components/OrnamentDivider";
 import { getPublicSettings, getSiteContentBatch } from "@/lib/site-settings";
@@ -52,13 +51,13 @@ export default async function ContactPage() {
 
       <section className="border-t border-turmeric/40 bg-ivory-deep/40">
         <div className="mx-auto max-w-7xl px-6 py-14 lg:px-10 lg:py-20">
-          <Suspense fallback={null}>
-            <ContactFormTabs
-              contactEmail={settings.email}
-              contactPhone={settings.phone.display}
-              contactPhoneHref={settings.phone.href}
-            />
-          </Suspense>
+          {/* No Suspense boundary: this page is always rendered per request, and a boundary
+              made the form stream in late and push the page below it down. */}
+          <ContactFormTabs
+            contactEmail={settings.email}
+            contactPhone={settings.phone.display}
+            contactPhoneHref={settings.phone.href}
+          />
         </div>
       </section>
 

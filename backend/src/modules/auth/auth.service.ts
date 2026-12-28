@@ -7,10 +7,10 @@ export interface SafeAdmin {
   username: string;
 }
 
-const SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000; // 8 hours
-const TOKEN_BYTES = 32;
+export const SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000; // 8 hours
+export const TOKEN_BYTES = 32;
 const MAX_USERNAME_LENGTH = 100;
-const MAX_PASSWORD_LENGTH = 256;
+export const MAX_PASSWORD_LENGTH = 256;
 
 export function sha256(data: string): string {
   return createHash("sha256").update(data, "utf8").digest("hex");

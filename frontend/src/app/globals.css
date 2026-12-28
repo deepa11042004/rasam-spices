@@ -308,6 +308,24 @@
 }
 
 /*
+ * Founder profiles (FoundersSection.tsx) reuse the InViewReveal wrapper above, with a gentle rise
+ * in place of the platter's scale-in. Reduced-motion visitors see them in place straight away.
+ */
+@media (scripting: enabled) {
+  .founder-reveal[data-revealed="false"] {
+    transform: translateY(1.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .founder-reveal,
+  .founder-reveal[data-revealed="false"] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
  * Home hero motion (HeroVisual.tsx and the .hero-in classes in page.tsx). Everything animates
  * transform and opacity only. Sequence: logo, tagline, divider, heading, buttons rise in one after
  * another (the delay comes from --hero-delay); the product collection is pushed in toward the

@@ -16,10 +16,19 @@
  * The matcher excludes static assets, image-optimisation routes, and the
  * public folder so those fast paths are never slowed down.
  */
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { createProxyClient } from "@/utils/supabase/proxy";
 
 export async function proxy(request: NextRequest) {
+  // Local development only: skip Supabase when neither variable is configured.
+  if (
+    process.env.NODE_ENV === "development" &&
+    !process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  ) {
+    return NextResponse.next({ request });
+  }
+
   const { supabase, response } = createProxyClient(request);
 
   // Calling getUser() causes @supabase/ssr to refresh an expiring JWT and

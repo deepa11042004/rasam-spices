@@ -10,6 +10,8 @@ type ProductImageProps = {
   className?: string;
   /** Set when the image sits on a dark surface, so the placeholder text stays readable. */
   onDark?: boolean;
+  /** Set for the main photo of a page, so it is fetched first instead of lazily. */
+  priority?: boolean;
 };
 
 /**
@@ -23,13 +25,23 @@ export default function ProductImage({
   sizes,
   className = "",
   onDark = false,
+  priority = false,
 }: ProductImageProps) {
   const photo = side === "back" ? product.backImage : product.image;
 
   return (
     <div className={`relative aspect-[4/5] w-full ${className}`}>
       {photo ? (
-        <Image src={photo.src} alt={photo.alt} fill sizes={sizes} quality={90} className="object-contain" />
+        <Image
+          src={photo.src}
+          alt={photo.alt}
+          fill
+          sizes={sizes}
+          quality={90}
+          loading={priority ? "eager" : undefined}
+          fetchPriority={priority ? "high" : undefined}
+          className="object-contain"
+        />
       ) : (
         <div className="absolute inset-[18%] flex items-center justify-center" aria-hidden="true">
           <svg

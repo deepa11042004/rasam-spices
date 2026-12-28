@@ -24,6 +24,7 @@ export default function PackagingGallery({ product }: { product: Product }) {
         <ProductImage
           product={product}
           side={activeSide}
+          priority
           sizes="(min-width: 1024px) 560px, (min-width: 640px) 80vw, 100vw"
         />
         {(activeSide === "back" || product.image) && (

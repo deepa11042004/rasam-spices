@@ -1,7 +1,6 @@
-"use client";
-
 import Image from "next/image";
-import { useId, useState } from "react";
+import InViewReveal from "@/components/InViewReveal";
+import OrnamentDivider from "@/components/OrnamentDivider";
 
 type Founder = {
   id: string;
@@ -11,6 +10,8 @@ type Founder = {
   image: {
     src: string;
     alt: string;
+    /** Per-photo framing so head size and eye line match across portraits. */
+    framing?: string;
   };
 };
 
@@ -19,25 +20,10 @@ const DEFAULT_AJAY_BIO =
   "An accomplished business professional with an MBA and over 11 years of business experience, Ajay Ruhela brings valuable expertise in business development, strategic planning, and operations. As Co-Founder, he focuses on driving sustainable growth, strengthening business relationships, and building a strong foundation for long-term success through strategic thinking and effective leadership.";
 
 const DEFAULT_HONEY_BIO =
-  "A dynamic leader with a strong academic foundation in B.Tech and MBA, Honey brings expertise in the FMCG industry, with a vision to build a trusted and innovative brand. As Co-Founder & CEO, Honey drives business strategy, product excellence, and brand development, focusing on delivering quality products and creating lasting customer relationships.";
+  "A dynamic leader with a strong academic foundation in B.Tech and MBA, Honey brings expertise in the FMCG industry, with a vision to build a trusted and innovative brand. As Founder & CEO, Honey drives business strategy, product excellence, and brand development, focusing on delivering quality products and creating lasting customer relationships.";
 
-function ChevronIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="18"
-      height="18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.25}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <polyline points="6 9 12 15 18 9" />
-    </svg>
-  );
-}
+const SAMRIDDHI_BIO =
+  "A qualified professional with B.Tech and M.Tech degrees and over 5 years of corporate experience, Samriddhi brings valuable industry knowledge and a strategic perspective to the team. As Co-Founder, she contributes to business planning, organizational development, and strategic decision-making, helping the company pursue innovation, operational excellence, and sustainable growth.";
 
 interface FoundersSectionProps {
   founderAjayBio?: string;
@@ -45,35 +31,36 @@ interface FoundersSectionProps {
 }
 
 /**
- * Collapsible Founders panel for the bottom of the About page.
+ * Founders section for the bottom of the About page.
  *
- * - Collapsed by default.
- * - Smoothly expands to reveal the founder profiles.
- * - Uses small founder photographs beside their details.
- * - Supports keyboard interaction and accessible expanded-state attributes.
- * - Respects reduced-motion preferences.
- * - Reuses existing RASAM design tokens and styling.
+ * Always visible: each founder gets a large portrait beside their introduction,
+ * with the photograph alternating sides from tablet width upwards. Each profile
+ * fades and rises in the first time it is scrolled to (.founder-reveal).
+ *
+ * The portraits have white backgrounds, so they are multiplied onto the ivory
+ * frame to sit naturally on the page. They are anchored to the top so heads are
+ * never cropped; `framing` enlarges a photo whose subject is further away.
  */
 export default function FoundersSection({
   founderAjayBio,
   founderHoneyBio,
 }: FoundersSectionProps) {
-  const [open, setOpen] = useState(false);
-
-  const idBase = useId();
-  const triggerId = `${idBase}-trigger`;
-  const panelId = `${idBase}-panel`;
-
   // Build founders array with potentially overridden bios
   const founders: Founder[] = [
     {
       id: "honey",
       name: "Honey",
       role: "Founder & CEO",
-      description: founderHoneyBio || DEFAULT_HONEY_BIO,
+      // A biography saved in admin Settings may still use the old title. This
+      // corrects it on screen only, until the saved text is updated.
+      description: (founderHoneyBio || DEFAULT_HONEY_BIO).replace(
+        "As Co-Founder & CEO, Honey",
+        "As Founder & CEO, Honey",
+      ),
       image: {
         src: "/images/Founder 2.jpeg",
         alt: "Portrait of Honey, Founder & CEO of RASAM Spices",
+        framing: "translate-y-[4.9%] scale-[1.22] origin-top",
       },
     },
     {
@@ -86,100 +73,100 @@ export default function FoundersSection({
         alt: "Portrait of Ajay Ruhela, Co-Founder of RASAM Spices",
       },
     },
+    {
+      id: "samriddhi",
+      name: "Samriddhi Singh",
+      role: "Co-Founder",
+      description: SAMRIDDHI_BIO,
+      image: {
+        src: "/images/Founder 3.jpeg",
+        alt: "Portrait of Samriddhi Singh, Co-Founder of RASAM Spices",
+      },
+    },
   ];
 
   return (
-    <section aria-labelledby={triggerId} className="bg-parchment">
-      <div className="mx-auto max-w-4xl px-6 pb-16 pt-10 lg:px-10 lg:pb-20 lg:pt-14">
-        {/* Collapsible heading */}
-        <button
-          type="button"
-          id={triggerId}
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => setOpen((value) => !value)}
-          className="group flex w-full items-center justify-between gap-6 rounded-card border border-turmeric/40 bg-ivory px-6 py-5 text-left shadow-card transition-colors hover:border-turmeric hover:bg-ivory-deep/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-turmeric sm:px-8 sm:py-6"
-        >
-          <div className="min-w-0">
-            <p className="eyebrow">Leadership</p>
-
-            <h2 className="display-heading mt-2 text-3xl text-earth sm:text-4xl">
-              Founders
-            </h2>
-
-            <p className="mt-2 max-w-prose text-base leading-7 text-earth-muted">
-              Meet the people behind RASAM and the vision driving our journey.
-            </p>
-          </div>
-
-          <span
-            aria-hidden="true"
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-turmeric/50 bg-ivory text-earth transition-transform duration-300 ease-out motion-reduce:transition-none ${
-              open ? "rotate-180" : ""
-            }`}
+    <section
+      aria-labelledby="founders-heading"
+      className="border-t border-[#c79a53]/40 bg-[#f2ebdd] text-[#30231d]"
+    >
+      <div className="mx-auto max-w-6xl px-6 py-20 lg:px-10 lg:py-28">
+        <header className="mx-auto max-w-2xl text-center">
+          <p className="eyebrow justify-center">Leadership</p>
+          <h2
+            id="founders-heading"
+            className="display-heading mt-4 text-4xl sm:text-5xl lg:text-6xl"
           >
-            <ChevronIcon />
-          </span>
-        </button>
+            Founders
+          </h2>
+          <OrnamentDivider className="mx-auto mt-5 !text-[#c79a53]" />
+          <p className="mt-6 text-lg leading-8 text-[#65574d]">
+            Meet the people behind RASAM and the vision driving our journey.
+          </p>
+          <p className="mt-2 text-base leading-7 text-[#65574d]">
+            Our leadership team brings a wealth of experience and expertise.
+          </p>
+        </header>
 
-        {/* Animated collapsible content */}
-        <div
-          id={panelId}
-          role="region"
-          aria-labelledby={triggerId}
-          aria-hidden={!open}
-          inert={!open}
-          className={`grid overflow-hidden transition-[grid-template-rows,margin-top,opacity] duration-500 ease-in-out motion-reduce:transition-none ${
-            open
-              ? "mt-6 grid-rows-[1fr] opacity-100"
-              : "mt-0 grid-rows-[0fr] opacity-0"
-          }`}
-        >
-          <div className="min-h-0">
-            <div className="rounded-card border border-turmeric/30 bg-ivory p-6 shadow-card sm:p-8">
-              <p className="text-base leading-7 text-earth-muted">
-                Our leadership team brings a wealth of experience and expertise:
-              </p>
-
-              <ul className="mt-6 divide-y divide-turmeric/20">
-                {founders.map((founder, index) => (
-                  <li
-                    key={founder.id}
-                    className={`grid gap-5 sm:grid-cols-[88px_1fr] sm:items-start sm:gap-6 ${
-                      index === 0 ? "pb-8" : "pb-2 pt-8"
+        <div className="mt-16 space-y-20 lg:mt-20 lg:space-y-28">
+          {founders.map((founder, index) => {
+            const flipped = index % 2 === 1;
+            return (
+              <InViewReveal key={founder.id} className="founder-reveal">
+                <article
+                  aria-labelledby={`founder-${founder.id}`}
+                  className="grid items-center gap-10 md:grid-cols-2 md:gap-12 lg:gap-20"
+                >
+                  {/* Founder photograph, with an offset gold keyline behind it */}
+                  <div
+                    className={`relative mx-auto w-full max-w-sm md:max-w-none ${
+                      flipped ? "md:order-2" : ""
                     }`}
                   >
-                    {/* Founder photograph */}
-                    <div className="relative mx-auto h-20 w-20 overflow-hidden rounded-xl ring-1 ring-turmeric/30 sm:mx-0 sm:h-[88px] sm:w-[88px]">
-                      <Image
-                        src={founder.image.src}
-                        alt={founder.image.alt}
-                        fill
-                        sizes="88px"
-                        quality={90}
-                        className="object-cover"
-                      />
+                    <div
+                      aria-hidden="true"
+                      className={`absolute inset-0 translate-y-3 rounded-frame border border-[#c79a53] ${
+                        flipped ? "translate-x-3" : "-translate-x-3"
+                      }`}
+                    />
+                    <div className="relative isolate overflow-hidden rounded-frame bg-[#faf7f0] pt-5 shadow-lift ring-1 ring-[#c79a53]/40">
+                      <div className="relative aspect-[3/4]">
+                        <Image
+                          src={founder.image.src}
+                          alt={founder.image.alt}
+                          fill
+                          sizes={
+                            founder.image.framing
+                              ? "(min-width: 1152px) 605px, (min-width: 768px) 55vw, (min-width: 432px) 469px, 110vw"
+                              : "(min-width: 1152px) 496px, (min-width: 768px) 45vw, (min-width: 432px) 384px, 90vw"
+                          }
+                          quality={90}
+                          className={`object-cover object-top mix-blend-multiply ${founder.image.framing ?? ""}`}
+                        />
+                      </div>
                     </div>
+                  </div>
 
-                    {/* Founder information */}
-                    <div className="text-center sm:text-left">
-                      <h3 className="display-heading text-2xl text-earth sm:text-3xl">
-                        {founder.name}
-                      </h3>
-
-                      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.18em] text-green">
-                        — {founder.role}
-                      </p>
-
-                      <p className="mt-4 text-base leading-7 text-earth-muted">
-                        {founder.description}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
+                  {/* Founder introduction */}
+                  <div className={flipped ? "md:order-1" : ""}>
+                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#a63d26] sm:text-sm">
+                      {founder.role}
+                    </p>
+                    <h3
+                      id={`founder-${founder.id}`}
+                      className="display-heading mt-3 text-4xl sm:text-5xl"
+                    >
+                      {founder.name}
+                    </h3>
+                    <div aria-hidden="true" className="mt-5 h-0.5 w-16 bg-[#c79a53]" />
+                    <p className="mt-6 max-w-prose text-base leading-8 text-[#65574d] lg:text-lg lg:leading-9">
+                      {founder.description}
+                    </p>
+                  </div>
+                </article>
+              </InViewReveal>
+            );
+          })}
         </div>
       </div>
     </section>

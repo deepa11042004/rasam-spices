@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { handler } from "@/lib/async-handler";
-import { bearerToken } from "@/middleware/auth";
+import { bearerToken, requireAdmin } from "@/middleware/auth";
 import { getAdminByToken, login, logout } from "./auth.service";
+import { changePassword } from "./password.service";
 
 export const authRouter = Router();
 
@@ -24,6 +25,24 @@ authRouter.post(
   handler(async (req, res) => {
     await logout(bearerToken(req));
     res.json({ ok: true });
+  }),
+);
+
+/**
+ * POST /api/auth/password  (Bearer)  { currentPassword, newPassword, confirmPassword }
+ * On success every earlier session ends and a replacement token is returned.
+ */
+authRouter.post(
+  "/password",
+  requireAdmin,
+  handler(async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const result = await changePassword(req.admin!, req.body);
+    if (!result.ok) {
+      res.status(result.status).json({ ok: false, message: result.message, field: result.field });
+      return;
+    }
+    res.json({ ok: true, token: result.token, expiresAt: result.expiresAt });
   }),
 );
 
