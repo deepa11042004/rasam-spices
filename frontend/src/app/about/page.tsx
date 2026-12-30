@@ -42,7 +42,9 @@ export default async function AboutPage() {
               src="/images/about.png"
               alt="Glass jars of ground turmeric, Kashmiri chilli, black pepper and whole spices"
               fill
-              sizes="(min-width: 1024px) 40vw, 90vw"
+              sizes="(min-width: 1024px) 40vw, (min-width: 496px) 448px, 90vw"
+              loading="eager"
+              fetchPriority="high"
               quality={90}
               className="object-cover object-center"
             />

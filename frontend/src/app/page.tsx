@@ -12,7 +12,6 @@ import SpiceBackdrop from "@/components/SpiceBackdrop";
 import RasamAnimatedLogo from "@/components/RasamAnimatedLogo";
 import TypingStatement from "@/components/TypingStatement";
 
-import { categories, getProductsByCategory } from "@/data/products";
 import { getPlatterDishes } from "@/lib/dish-platter";
 import { standardHomeStory } from "@/lib/settings-fallbacks";
 import { getPublicSettings, getSiteContentBatch } from "@/lib/site-settings";
@@ -45,7 +44,7 @@ export default async function Home() {
       {/* HERO: spice photograph (blurred, visible around the card) + solid charcoal card with a gold border */}
       <section className="relative isolate overflow-hidden px-4 pb-12 pt-8 sm:px-6 lg:px-10 lg:pb-20 lg:pt-12">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 scale-110 blur-sm">
-          <Image src="/images/hero-background.png" alt="" fill priority sizes="100vw" quality={75} className="object-cover object-center" />
+          <Image src="/images/hero-background.png" alt="" fill loading="eager" fetchPriority="high" sizes="100vw" quality={75} className="object-cover object-center" />
         </div>
         {/* Light tint only, so the photograph stays visible around the card */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 bg-charcoal/30" />
@@ -115,6 +114,7 @@ export default async function Home() {
             <ProductCarousel
               category={{ id: "featured", name: "Featured products" }}
               products={featuredProducts}
+              imageQuality={82}
             />
           </div>
         </section>
@@ -181,7 +181,7 @@ export default async function Home() {
               src="/images/spice-background.jpg"
               alt="Whole spices: turmeric, star anise and chillies"
               fill
-              sizes="(min-width: 1024px) 40vw, 90vw"
+              sizes="(min-width: 1024px) 40vw, (min-width: 496px) 448px, 90vw"
               quality={90}
               className="object-cover object-[50%_35%]"
             />

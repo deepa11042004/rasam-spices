@@ -12,6 +12,8 @@ type ProductImageProps = {
   onDark?: boolean;
   /** Set for the main photo of a page, so it is fetched first instead of lazily. */
   priority?: boolean;
+  /** Compression quality; must be listed in next.config.ts. */
+  quality?: 82 | 90;
 };
 
 /**
@@ -26,6 +28,7 @@ export default function ProductImage({
   className = "",
   onDark = false,
   priority = false,
+  quality = 90,
 }: ProductImageProps) {
   const photo = side === "back" ? product.backImage : product.image;
 
@@ -37,7 +40,7 @@ export default function ProductImage({
           alt={photo.alt}
           fill
           sizes={sizes}
-          quality={90}
+          quality={quality}
           loading={priority ? "eager" : undefined}
           fetchPriority={priority ? "high" : undefined}
           className="object-contain"

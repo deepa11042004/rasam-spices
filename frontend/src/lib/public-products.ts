@@ -2,6 +2,7 @@ import { api, apiOrNull } from "@/lib/api";
 import type { ProductRecord } from "@/lib/api-types";
 import { categories, type CategoryId, type Product } from "@/data/products";
 import { correctProductRecord } from "@/data/content-corrections";
+import { optimisedImageSrc } from "@/data/optimised-images";
 
 const validCategories = new Set<string>(
   categories.map((category) => category.id),
@@ -41,14 +42,14 @@ function toFrontendProduct(saved: ProductRecord): Product {
 
     image: record.imageSrc
       ? {
-          src: record.imageSrc,
+          src: optimisedImageSrc(record.imageSrc),
           alt: record.imageAlt ?? record.name,
         }
       : undefined,
 
     backImage: record.backImageSrc
       ? {
-          src: record.backImageSrc,
+          src: optimisedImageSrc(record.backImageSrc),
           alt: record.backImageAlt ?? `${record.name} packaging`,
         }
       : undefined,

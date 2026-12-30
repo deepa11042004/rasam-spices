@@ -12,6 +12,8 @@
  * - No prices, stock levels or ingredient lists are stored here.
  */
 
+import { optimisedImageSrc } from "./optimised-images";
+
 export type CategoryId = "ground-spices" | "blended-masalas" | "spices-seasonings";
 
 export type Category = {
@@ -79,13 +81,13 @@ const img = (
   format: "box" | "pouch",
   ext: "webp" | "png" = "webp",
 ): ProductPhoto => ({
-  src: `/images/products/${file}.${ext}`,
+  src: optimisedImageSrc(`/images/products/${file}.${ext}`),
   alt: `Front of the RASAM ${name} ${format}`,
 });
 
 /** Back pack photo: public/images/products/<file>-back.<ext> (ext defaults to webp). */
 const backImg = (file: string, name: string, ext: "webp" | "png" = "webp"): ProductPhoto => ({
-  src: `/images/products/${file}-back.${ext}`,
+  src: optimisedImageSrc(`/images/products/${file}-back.${ext}`),
   alt: `Back of the RASAM ${name} pouch, showing the printed label`,
 });
 

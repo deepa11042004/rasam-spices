@@ -7,6 +7,8 @@ type ProductCardProps = {
   variant?: "compact" | "detailed" | "carousel";
   product: Product;
   className?: string;
+  /** Pack photo quality for the carousel card; must be listed in next.config.ts. */
+  imageQuality?: 82 | 90;
 };
 
 /**
@@ -25,6 +27,7 @@ export default function ProductCard({
   variant = "compact",
   product,
   className = "",
+  imageQuality,
 }: ProductCardProps) {
   const detailed = variant === "detailed";
   const sizes = product.packSizes?.join(", ");
@@ -40,6 +43,7 @@ export default function ProductCard({
           <div className={`flex w-full items-center justify-center py-5 ${imagePanel}`}>
             <ProductImage
           onDark
+              quality={imageQuality}
               product={product}
               sizes="(min-width: 1024px) 280px, (min-width: 640px) 260px, 230px"
               className="transition-transform duration-500 ease-premium group-hover:scale-[1.04]"

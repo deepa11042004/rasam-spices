@@ -33,7 +33,7 @@ export default function CategoryCard({
           src={image.src}
           alt={image.alt}
           fill
-          sizes="(min-width: 1024px) 45vw, 90vw"
+          sizes="(min-width: 640px) 45vw, 90vw"
           quality={75}
           className="object-cover transition-transform duration-500 ease-premium group-hover:scale-[1.04]"
           style={{ objectPosition: imagePosition }}

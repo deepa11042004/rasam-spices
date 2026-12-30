@@ -111,9 +111,9 @@ export default function HeroVisual() {
                 src="/images/home-hero.webp"
                 alt="RASAM spices product collection"
                 fill
-                priority
+                loading="eager"
                 quality={90}
-                sizes="(min-width: 1024px) 50vw, 100vw"
+                sizes="(min-width: 1024px) 50vw, 80vw"
                 className="object-contain"
               />
             </div>

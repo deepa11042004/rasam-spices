@@ -9,9 +9,11 @@ type ProductCarouselProps = {
   /** A catalogue category, or any group (e.g. "featured") that has a matching #id on the page. */
   category: { id: string; name: string; summary?: string };
   products: Product[];
+  /** Pack photo quality. Leave unset where the same photos also appear elsewhere on the page. */
+  imageQuality?: 82 | 90;
 };
 
-export default function ProductCarousel({ category, products }: ProductCarouselProps) {
+export default function ProductCarousel({ category, products, imageQuality }: ProductCarouselProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(products.length > 3);
@@ -194,7 +196,7 @@ export default function ProductCarousel({ category, products }: ProductCarouselP
               key={product.id}
               className="flex w-[230px] shrink-0 snap-start sm:w-[250px] md:w-[270px]"
             >
-              <ProductCard product={product} variant="carousel" />
+              <ProductCard product={product} variant="carousel" imageQuality={imageQuality} />
             </div>
           ))}
         </div>
